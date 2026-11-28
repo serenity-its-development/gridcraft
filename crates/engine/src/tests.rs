@@ -4834,9 +4834,9 @@ fn held_book() -> gridcraft_model::Workbook {
     };
     let mut wb = gridcraft_model::Workbook::new();
     let sh = wb.sheet_mut(0).unwrap();
-    sh.cells.set(at("A1"), f("WKS_RATE(\"AUD\")", Value::Number(0.66)));
+    sh.cells.set(at("A1"), f("ONEOS_RATE(\"AUD\")", Value::Number(0.66)));
     sh.cells.set(at("B1"), f("A1*100", Value::Number(66.0)));
-    sh.cells.set(at("C1"), f("WKS_QUERY(\"hours\")", Value::Error(CellError::Refused)));
+    sh.cells.set(at("C1"), f("ONEOS_QUERY(\"hours\")", Value::Error(CellError::Refused)));
     sh.cells.set(at("D1"), f("1+1", Value::Number(2.0)));
     sh.held.extend(["A1", "B1"].map(at));
     wb

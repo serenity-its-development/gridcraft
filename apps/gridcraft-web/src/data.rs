@@ -1,9 +1,9 @@
-//! The workspace's data, asked for by `WKS_` functions (`gridcraft_calc::held`): the messages the frame sends and hears.
+//! The workspace's data, asked for by `ONEOS_` functions (`gridcraft_calc::held`): the messages the frame sends and hears.
 //!
-//! - `craft:open {…, wks: [names]}` (from the parent): the `WKS_` functions this workspace answers besides `WKS_QUERY`.
-//!   None listed, or no `wks`: only `WKS_QUERY`. Nothing is listed here: the host names them.
-//! - `craft:data:ask {session, id, question}` (to the parent): `WKS_QUERY(text, [page], [after])` asks
-//!   `{tool: "data.select", text, page, after?}`; another `WKS_` function asks `{tool: "fn", name, args}`.
+//! - `craft:open {…, wks: [names]}` (from the parent): the `ONEOS_` functions this workspace answers besides `ONEOS_QUERY`.
+//!   None listed, or no `wks`: only `ONEOS_QUERY`. Nothing is listed here: the host names them.
+//! - `craft:data:ask {session, id, question}` (to the parent): `ONEOS_QUERY(text, [page], [after])` asks
+//!   `{tool: "data.select", text, page, after?}`; another `ONEOS_` function asks `{tool: "fn", name, args}`.
 //! - `craft:data:answer {session, id, ok: true, columns, rows, complete, cursor?, fresh?}` or `{…, ok: false, code, reason}`
 //!   (from the parent): the answer (`fresh`: a newer one for a question already answered) or the refusal.
 
@@ -37,12 +37,12 @@ pub fn split_id(wire: &str) -> Option<(u64, &str)> {
     Some((doc.parse().ok()?, id))
 }
 
-/// The `WKS_` function names `craft:open` lists (`wks`), upper case; anything else is ignored.
+/// The `ONEOS_` function names `craft:open` lists (`wks`), upper case; anything else is ignored.
 pub fn names_of(open: &Json) -> Vec<String> {
     let Some(list) = open.get("wks").and_then(Json::as_array) else { return vec![] };
     list.iter()
         .filter_map(Json::as_str)
-        .filter(|n| n.len() <= MAX_NAME && n.len() > 4 && n[..4].eq_ignore_ascii_case("WKS_"))
+        .filter(|n| n.len() <= MAX_NAME && n.len() > 6 && n[..6].eq_ignore_ascii_case("ONEOS_"))
         .map(str::to_ascii_uppercase)
         .take(MAX_NAMES)
         .collect()
@@ -94,7 +94,7 @@ fn clip(s: &str) -> &str {
 }
 
 /// A `craft:data:answer` on `session`: the question's id and its answer. `None` when it is not one, or is for another
-/// session. The value of an answer depends on what was asked (`question`, from the id): `WKS_QUERY` spills its columns'
+/// session. The value of an answer depends on what was asked (`question`, from the id): `ONEOS_QUERY` spills its columns'
 /// names over its rows; another function's single value is that value, and its rows otherwise.
 pub fn answer_of(msg: &Json, session: &str, question: impl FnOnce(&str) -> Option<Question>) -> Option<(String, Answer)> {
     if msg.get("type")?.as_str()? != "craft:data:answer" || session.is_empty() || msg.get("session")?.as_str()? != session {
@@ -155,8 +155,8 @@ mod tests {
             ask_message("s1", "wks-1", &q),
             json!({"type": "craft:data:ask", "session": "s1", "id": "wks-1", "question": {"tool": "data.select", "text": "open tickets", "page": 50, "after": "c1"}})
         );
-        let q = Question::Fn { name: "WKS_RATE".into(), args: vec![Value::text("AUD"), Value::Number(2.0), Value::Empty] };
-        assert_eq!(ask_message("s1", "wks-2", &q)["question"], json!({"tool": "fn", "name": "WKS_RATE", "args": ["AUD", 2.0, null]}));
+        let q = Question::Fn { name: "ONEOS_RATE".into(), args: vec![Value::text("AUD"), Value::Number(2.0), Value::Empty] };
+        assert_eq!(ask_message("s1", "wks-2", &q)["question"], json!({"tool": "fn", "name": "ONEOS_RATE", "args": ["AUD", 2.0, null]}));
     }
 
     #[test]
@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn a_function_answer_of_one_value_is_that_value() {
         let msg = json!({"type": "craft:data:answer", "session": "s1", "id": "wks-2", "ok": true, "columns": ["rate"], "rows": [[0.66]], "complete": true, "fresh": true});
-        let fun = || Some(Question::Fn { name: "WKS_RATE".into(), args: vec![] });
+        let fun = || Some(Question::Fn { name: "ONEOS_RATE".into(), args: vec![] });
         assert_eq!(answer_of(&msg, "s1", |_| fun()).unwrap().1, Ok(Value::Number(0.66)));
     }
 
@@ -201,8 +201,8 @@ mod tests {
 
     #[test]
     fn names_come_from_the_open() {
-        let open = json!({"wks": ["wks_rate", "SUM", 3, "WKS_", "WKS_TOTAL"]});
-        assert_eq!(names_of(&open), vec!["WKS_RATE".to_string(), "WKS_TOTAL".to_string()]);
+        let open = json!({"wks": ["oneos_rate", "SUM", 3, "ONEOS_", "ONEOS_TOTAL"]});
+        assert_eq!(names_of(&open), vec!["ONEOS_RATE".to_string(), "ONEOS_TOTAL".to_string()]);
         assert!(names_of(&json!({})).is_empty());
     }
 }

@@ -53,7 +53,7 @@ pub type Key = (usize, CellRef);
 struct Node {
     areas: Vec<Area>,
     dynamic: bool,
-    /// The formula calls a `WKS_` function: what it gives is held by the workspace.
+    /// The formula calls a `ONEOS_` function: what it gives is held by the workspace.
     held: bool,
 }
 
@@ -205,7 +205,7 @@ pub struct Graph {
     /// sheet → row intervals of wider ranges, with their columns: (first, last, dependent)
     wide_deps: HashMap<usize, Intervals<(u32, u32, Key)>>,
     dynamic: HashSet<Key>,
-    /// Formulas that call a `WKS_` function.
+    /// Formulas that call a `ONEOS_` function.
     held: HashSet<Key>,
     /// Range indexes changed since the last [`Graph::settle`].
     unsettled_cols: HashSet<(usize, u32)>,
@@ -386,7 +386,7 @@ pub struct Calc {
     /// Cells whose formulas have errors from cycles.
     pub circular: Vec<Key>,
     pub last_recalc_cells: usize,
-    /// The workspace's questions and answers (`WKS_` functions).
+    /// The workspace's questions and answers (`ONEOS_` functions).
     pub held: HeldStore,
 }
 
@@ -454,7 +454,7 @@ struct PassHost<'a> {
     stack_top: usize,
     /// Whether an evaluation ran past the stack budget since the innermost formula started.
     out_of_stack: bool,
-    /// The workspace's questions (`WKS_` functions); `None`: they are unknown names.
+    /// The workspace's questions (`ONEOS_` functions); `None`: they are unknown names.
     held: Option<&'a mut HeldStore>,
 }
 
@@ -1205,7 +1205,7 @@ impl Calc {
         self.held.reason_at((sheet, c))
     }
 
-    /// Marks `Sheet::held`: the formulas that call a `WKS_` function, the cells they spill over,
+    /// Marks `Sheet::held`: the formulas that call a `ONEOS_` function, the cells they spill over,
     /// and everything that reads them, through other formulas too. A formula with references
     /// known only while it is evaluated (INDIRECT, OFFSET, names) may read them, so while any
     /// formula calls one those count as reading it.

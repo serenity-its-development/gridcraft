@@ -1,4 +1,4 @@
-//! `WKS_` functions through the calc engine: a held question shows `#GETTING_DATA` until the
+//! `ONEOS_` functions through the calc engine: a held question shows `#GETTING_DATA` until the
 //! workspace answers, `#REFUSED` when it refuses, and its answer recalculates what reads it.
 
 use gridcraft_calc::{Calc, Question};
@@ -52,7 +52,7 @@ fn table() -> Value {
 #[test]
 fn an_unanswered_question_is_getting_data_and_asked_once() {
     let mut t = T::new(&[]);
-    t.set("A1", "=WKS_QUERY(\"open tickets\")");
+    t.set("A1", "=ONEOS_QUERY(\"open tickets\")");
     t.set("B1", "=A1");
     assert_eq!(t.get("A1"), Value::Error(CellError::GettingData));
     assert_eq!(t.get("B1"), Value::Error(CellError::GettingData));
@@ -67,7 +67,7 @@ fn an_unanswered_question_is_getting_data_and_asked_once() {
 #[test]
 fn the_answer_spills_and_recalculates_what_reads_it() {
     let mut t = T::new(&[]);
-    t.set("A1", "=WKS_QUERY(\"hours\", 50)");
+    t.set("A1", "=ONEOS_QUERY(\"hours\", 50)");
     t.set("D1", "=SUM(B2:B3)*2");
     t.set("E1", "=D1+1");
     t.set("F1", "7");
@@ -94,7 +94,7 @@ fn the_answer_spills_and_recalculates_what_reads_it() {
 #[test]
 fn a_refusal_is_refused_with_its_reason() {
     let mut t = T::new(&[]);
-    t.set("A1", "=WKS_QUERY(\"salaries\")");
+    t.set("A1", "=ONEOS_QUERY(\"salaries\")");
     t.set("B1", "=IFERROR(A1,\"-\")");
     let id = t.calc.held.take_asks().remove(0).0;
     assert!(t.answer(&id, Err("you cannot read payroll".into())));
@@ -110,9 +110,9 @@ fn a_refusal_is_refused_with_its_reason() {
 #[test]
 fn cells_asking_the_same_question_join_it() {
     let mut t = T::new(&[]);
-    t.set("A1", "=WKS_QUERY(\"x\")");
-    t.set("A5", "=WKS_QUERY(\"x\", 200)");
-    t.set("A9", "=WKS_QUERY(\"y\")");
+    t.set("A1", "=ONEOS_QUERY(\"x\")");
+    t.set("A5", "=ONEOS_QUERY(\"x\", 200)");
+    t.set("A9", "=ONEOS_QUERY(\"y\")");
     let asks = t.calc.held.take_asks();
     assert_eq!(asks.len(), 2, "{asks:?}");
     let x = asks.iter().find(|(_, q)| matches!(q, Question::Select { text, .. } if text == "x")).unwrap().0.clone();
@@ -125,36 +125,36 @@ fn cells_asking_the_same_question_join_it() {
 #[test]
 fn a_question_no_cell_asks_is_dropped_and_its_answer_ignored() {
     let mut t = T::new(&[]);
-    t.set("A1", "=WKS_QUERY(\"x\")");
+    t.set("A1", "=ONEOS_QUERY(\"x\")");
     let id = t.calc.held.take_asks().remove(0).0;
     t.set("A1", "");
     assert!(t.calc.held.is_empty());
     assert!(!t.answer(&id, Ok(Value::Number(1.0))));
     // Asked again, it is a new question with a new id.
-    t.set("A1", "=WKS_QUERY(\"x\")");
+    t.set("A1", "=ONEOS_QUERY(\"x\")");
     let again = t.calc.held.take_asks().remove(0).0;
     assert_ne!(again, id);
     // Closing drops every question and the names.
     t.calc.held.clear();
     assert!(!t.answer(&again, Ok(Value::Number(1.0))));
-    t.set("A2", "=WKS_QUERY(\"x\")");
+    t.set("A2", "=ONEOS_QUERY(\"x\")");
     assert_eq!(t.get("A2"), Value::Error(CellError::Name));
 }
 
 #[test]
 fn wks_functions_are_the_ones_the_host_names() {
-    let mut t = T::new(&["wks_rate", "NOT_WKS", "WKS_BAD NAME"]);
-    t.set("A1", "=WKS_RATE(\"AUD\", 2)");
-    t.set("A2", "=WKS_OTHER(1)");
-    t.set("A3", "=WKS_QUERY(1/0)");
-    t.set("A4", "=WKS_QUERY(\"x\", 201)");
+    let mut t = T::new(&["oneos_rate", "NOT_ONEOS", "ONEOS_BAD NAME"]);
+    t.set("A1", "=ONEOS_RATE(\"AUD\", 2)");
+    t.set("A2", "=ONEOS_OTHER(1)");
+    t.set("A3", "=ONEOS_QUERY(1/0)");
+    t.set("A4", "=ONEOS_QUERY(\"x\", 201)");
     assert_eq!(t.get("A1"), Value::Error(CellError::GettingData));
     assert_eq!(t.get("A2"), Value::Error(CellError::Name));
     assert_eq!(t.get("A3"), Value::Error(CellError::Div0));
     assert_eq!(t.get("A4"), Value::Error(CellError::Value));
     let asks = t.calc.held.take_asks();
     assert_eq!(asks.len(), 1);
-    assert_eq!(asks[0].1, Question::Fn { name: "WKS_RATE".into(), args: vec![Value::text("AUD"), Value::Number(2.0)] });
+    assert_eq!(asks[0].1, Question::Fn { name: "ONEOS_RATE".into(), args: vec![Value::text("AUD"), Value::Number(2.0)] });
     assert!(t.answer(&asks[0].0, Ok(Value::Number(0.66))));
     assert_eq!(t.get("A1"), Value::Number(0.66));
 }
@@ -162,7 +162,7 @@ fn wks_functions_are_the_ones_the_host_names() {
 #[test]
 fn outside_a_workspace_wks_names_are_unknown() {
     let mut t = T { wb: Workbook::new(), calc: Calc::new() };
-    t.set("A1", "=WKS_QUERY(\"x\")");
+    t.set("A1", "=ONEOS_QUERY(\"x\")");
     assert_eq!(t.get("A1"), Value::Error(CellError::Name));
     assert!(t.calc.held.take_asks().is_empty());
 }
@@ -171,15 +171,15 @@ fn outside_a_workspace_wks_names_are_unknown() {
 fn past_the_cap_a_question_is_value_and_the_text_is_trimmed() {
     let mut t = T::new(&[]);
     for i in 1..=gridcraft_calc::held::MAX_ENTRIES + 1 {
-        t.set(&format!("A{i}"), &format!("=WKS_QUERY(\"q{i}\")"));
+        t.set(&format!("A{i}"), &format!("=ONEOS_QUERY(\"q{i}\")"));
     }
     assert_eq!(t.get("A256"), Value::Error(CellError::GettingData));
     assert_eq!(t.get("A257"), Value::Error(CellError::Value));
     assert_eq!(t.calc.held.take_asks().len(), gridcraft_calc::held::MAX_ENTRIES);
     // ' x' and 'x' are one question.
     let mut t = T::new(&[]);
-    t.set("A1", "=WKS_QUERY(\" x\")");
-    t.set("A2", "=WKS_QUERY(\"x\")");
+    t.set("A1", "=ONEOS_QUERY(\" x\")");
+    t.set("A2", "=ONEOS_QUERY(\"x\")");
     let asks = t.calc.held.take_asks();
     assert_eq!(asks.len(), 1);
     assert_eq!(asks[0].1, Question::Select { text: "x".into(), page: 200, after: None });

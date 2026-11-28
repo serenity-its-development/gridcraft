@@ -52,7 +52,7 @@ pub struct Opened {
     pub version_id: String,
     pub read_only: bool,
     pub collab: bool,
-    /// The `WKS_` functions the workspace answers besides `WKS_QUERY` (`craft:open`'s `wks`; [`crate::data`]).
+    /// The `ONEOS_` functions the workspace answers besides `ONEOS_QUERY` (`craft:open`'s `wks`; [`crate::data`]).
     pub wks: Vec<String>,
 }
 
@@ -201,7 +201,7 @@ impl Bridge {
         let _ = self.parent.post_message(&parsed, &self.origin);
     }
 
-    /// `craft:data:ask {session, id, question}`: a `WKS_` function's question to the workspace ([`crate::data`]).
+    /// `craft:data:ask {session, id, question}`: a `ONEOS_` function's question to the workspace ([`crate::data`]).
     pub fn post_data_ask(&self, id: &str, q: &gridcraft_engine::calc::Question) {
         let session = self.shared.borrow().opened.session.clone();
         if session.is_empty() {
@@ -348,7 +348,7 @@ impl Bridge {
                         bridge.shared.borrow_mut().opened.version_id = version;
                     }
                 }
-                // The workspace's answer to a `WKS_` question: read against the question on the next frame.
+                // The workspace's answer to a `ONEOS_` question: read against the question on the next frame.
                 "craft:data:answer" if !known.is_empty() && string(&data, "session").as_deref() == Some(known.as_str()) => {
                     if let Some(answer) = json(&data) {
                         let mut s = bridge.shared.borrow_mut();

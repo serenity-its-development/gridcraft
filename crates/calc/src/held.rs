@@ -1,4 +1,4 @@
-//! Values held by the workspace: `WKS_QUERY(text, [page], [after])` and the other `WKS_`
+//! Values held by the workspace: `ONEOS_QUERY(text, [page], [after])` and the other `ONEOS_`
 //! functions the host names when it opens the document. A cell asks a question; the host answers
 //! it later (or refuses it). Until then the cell shows `#GETTING_DATA`; a refusal shows `#REFUSED`
 //! with its reason; an answer recalculates the cells that asked and everything that reads them.
@@ -13,15 +13,15 @@ use gridcraft_formula::Expr;
 
 use crate::recalc::Key;
 
-/// The question `WKS_QUERY` asks.
-pub const QUERY: &str = "WKS_QUERY";
+/// The question `ONEOS_QUERY` asks.
+pub const QUERY: &str = "ONEOS_QUERY";
 /// Longest question text (the relay's bound).
 pub const MAX_TEXT: usize = 4000;
 /// Rows a page holds at most (and by default).
 pub const MAX_PAGE: u32 = 200;
 /// Longest continuation cursor.
 pub const MAX_AFTER: usize = 8192;
-/// Arguments a `WKS_` function takes at most, and values in them all.
+/// Arguments a `ONEOS_` function takes at most, and values in them all.
 pub const MAX_ARGS: usize = 32;
 pub const MAX_ARG_VALUES: usize = 10_000;
 /// Questions open or answered at once; past it a cell gives `#VALUE!` instead of asking.
@@ -33,9 +33,9 @@ pub const MAX_NAME: usize = 64;
 /// What a cell asks the workspace.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Question {
-    /// `WKS_QUERY`: rows selected by a question in words.
+    /// `ONEOS_QUERY`: rows selected by a question in words.
     Select { text: String, page: u32, after: Option<String> },
-    /// Another `WKS_` function, by its name, with its argument values (scalars or arrays).
+    /// Another `ONEOS_` function, by its name, with its argument values (scalars or arrays).
     Fn { name: String, args: Vec<Value> },
 }
 
@@ -142,7 +142,7 @@ fn value_key(k: &mut String, v: &Value) {
     }
 }
 
-/// Whether a formula calls a `WKS_` function (so what it gives is held by the workspace).
+/// Whether a formula calls a `ONEOS_` function (so what it gives is held by the workspace).
 pub fn asks_held(e: &Expr) -> bool {
     let mut found = false;
     e.walk(&mut |x| {
@@ -156,7 +156,7 @@ pub fn asks_held(e: &Expr) -> bool {
 }
 
 pub fn is_wks(name: &str) -> bool {
-    name.len() > 4 && name.as_bytes()[..4].eq_ignore_ascii_case(b"WKS_")
+    name.len() > 6 && name.as_bytes()[..6].eq_ignore_ascii_case(b"ONEOS_")
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -180,9 +180,9 @@ pub type Answer = Result<Value, String>;
 #[derive(Clone, Debug, Default)]
 pub struct HeldStore {
     /// Whether the host answers questions at all (it named its functions when it opened the
-    /// document). Outside a workspace every `WKS_` name is unknown (`#NAME?`).
+    /// document). Outside a workspace every `ONEOS_` name is unknown (`#NAME?`).
     open: bool,
-    /// The `WKS_` functions (other than `WKS_QUERY`) the host answers, upper case.
+    /// The `ONEOS_` functions (other than `ONEOS_QUERY`) the host answers, upper case.
     names: BTreeSet<String>,
     entries: HashMap<String, Entry>,
     /// Question id → its key.
@@ -198,8 +198,8 @@ pub struct HeldStore {
 }
 
 impl HeldStore {
-    /// The `WKS_` function names the host answers (from the document's open). Names that are
-    /// not `WKS_` names, too long, or past the limit are ignored. Returns whether they changed.
+    /// The `ONEOS_` function names the host answers (from the document's open). Names that are
+    /// not `ONEOS_` names, too long, or past the limit are ignored. Returns whether they changed.
     pub fn set_names<S: AsRef<str>>(&mut self, names: &[S]) -> bool {
         let names: BTreeSet<String> = names
             .iter()

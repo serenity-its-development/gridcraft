@@ -21,7 +21,7 @@ pub enum CellError {
     Calc,
     /// Circular reference that could not be resolved (shown as 0 by Excel; we keep it explicit).
     Circ,
-    /// A `WKS_` function whose question the host refused (no access, an unknown kind, a bad question): the reason is shown
+    /// A `ONEOS_` function whose question the host refused (no access, an unknown kind, a bad question): the reason is shown
     /// beside the cell. Not an error of the file format: the xlsx writer never saves it (it writes `#GETTING_DATA`).
     Refused,
 }

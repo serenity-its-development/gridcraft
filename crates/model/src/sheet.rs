@@ -62,7 +62,7 @@ pub struct Sheet {
     /// Anchor → spill range.
     #[serde(skip)]
     pub spill_ranges: BTreeMap<CellRef, RangeRef>,
-    /// Cells that read a value held by the workspace (a `WKS_` function), directly or through
+    /// Cells that read a value held by the workspace (a `ONEOS_` function), directly or through
     /// other formulas, spilled cells included. Kept by the calc engine; a file never stores their
     /// values (the xlsx writer writes `#GETTING_DATA`).
     #[serde(skip)]

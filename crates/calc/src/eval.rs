@@ -110,12 +110,12 @@ pub trait Host {
     }
     /// Called when a formula's evaluation runs past the stack budget.
     fn stack_exhausted(&mut self) {}
-    /// Whether `name` (upper case) is a `WKS_` function this host answers (none by default:
+    /// Whether `name` (upper case) is a `ONEOS_` function this host answers (none by default:
     /// outside a workspace they are unknown names).
     fn wks_known(&self, _name: &str) -> bool {
         false
     }
-    /// The value of a `WKS_` question asked by the formula at `at`: `#GETTING_DATA` until the
+    /// The value of a `ONEOS_` question asked by the formula at `at`: `#GETTING_DATA` until the
     /// workspace answers, `#REFUSED` when it refuses.
     fn held(&mut self, _sheet: usize, _at: CellRef, _q: crate::held::Question) -> Value {
         Value::Error(CellError::Name)
@@ -895,7 +895,7 @@ impl<'h> Evaluator<'h> {
         }
     }
 
-    /// A `WKS_` function: its arguments' values make the question the workspace answers.
+    /// A `ONEOS_` function: its arguments' values make the question the workspace answers.
     fn wks(&mut self, name: &str, args: &[Expr]) -> Ev {
         if args.len() > crate::held::MAX_ARGS {
             return err(CellError::Value);

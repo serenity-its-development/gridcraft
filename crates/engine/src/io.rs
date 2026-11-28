@@ -257,7 +257,7 @@ pub fn save_bytes_as(wb: &Workbook, path: &str, kind: FileKind) -> Result<Vec<u8
     }
 }
 
-/// What the workspace holds (a `WKS_` function's answer, and every cell that read it: `Sheet::held`) is
+/// What the workspace holds (a `ONEOS_` function's answer, and every cell that read it: `Sheet::held`) is
 /// never the file's, in any format: those cells, and any refusal, are saved as `#GETTING_DATA` (formulas
 /// kept, asked again when opened). The ONE place every writer is reached through.
 fn mask_held(wb: &Workbook) -> std::borrow::Cow<'_, Workbook> {
@@ -787,7 +787,7 @@ pub fn image_size(data: &[u8]) -> Option<(u32, u32)> {
 mod tests {
     use super::*;
 
-    /// A held `WKS_QUERY` answer spilled over A1:B2 is never saved, in any format (its rows live in `Sheet::spill`).
+    /// A held `ONEOS_QUERY` answer spilled over A1:B2 is never saved, in any format (its rows live in `Sheet::spill`).
     #[test]
     fn held_spill_is_never_saved_in_any_format() {
         use gridcraft_core::Value;
@@ -795,7 +795,7 @@ mod tests {
         let at = |s: &str| CellRef::parse(s).unwrap();
         let mut wb = gridcraft_model::Workbook::new();
         let sh = wb.sheet_mut(0).unwrap();
-        let mut c = Cell::formula(Formula::new("WKS_QUERY(\"salaries\")"));
+        let mut c = Cell::formula(Formula::new("ONEOS_QUERY(\"salaries\")"));
         c.value = Value::text("name");
         sh.cells.set(at("A1"), c);
         for (a, v) in [("B1", "pay"), ("A2", "SECRETNAME"), ("B2", "SECRETPAY")] {

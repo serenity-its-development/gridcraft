@@ -317,7 +317,7 @@ impl DocState {
         }
         r
     }
-    /// The workspace opened this document and answers these `WKS_` functions (none outside
+    /// The workspace opened this document and answers these `ONEOS_` functions (none outside
     /// one): earlier questions are dropped and every formula is calculated again.
     pub fn held_open(&mut self, names: &[String]) {
         self.quietly(|calc, wb| {

@@ -114,12 +114,12 @@ struct WebShell {
     collab: Option<crate::collab::Collab>,
     /// The progressive open's hand-over to the host (`craft:opened`, the first view's place, `craft:viewed`), when framed by it.
     handoff: Option<(crate::host::Bridge, crate::handoff::Handoff<Option<u64>>)>,
-    /// The session the workspace's `WKS_` names were last given for, and the documents given them.
+    /// The session the workspace's `ONEOS_` names were last given for, and the documents given them.
     wks: (String, std::collections::BTreeSet<u64>),
 }
 
 impl WebShell {
-    /// The workspace's data (`crate::data`): every document open under the host's session answers its `WKS_` names
+    /// The workspace's data (`crate::data`): every document open under the host's session answers its `ONEOS_` names
     /// (once a session), the answers heard reach the documents that asked, and new questions go to the host.
     fn workspace_data(&mut self) -> bool {
         let Some(bridge) = &self.bridge else { return false };
