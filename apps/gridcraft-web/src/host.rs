@@ -84,9 +84,8 @@ struct Shared {
 #[derive(Clone)]
 pub struct Bridge {
     window: web_sys::Window,
-    parent: web_sys::Window,
-    /// The declared parent origin: the only target and the only sender.
-    origin: String,
+    /// The host's port, or the declared parent (`carrier.rs`).
+    carrier: crate::carrier::Carrier,
     app: String,
     version: String,
     shared: Rc<RefCell<Shared>>,
@@ -103,16 +102,11 @@ impl Bridge {
     /// `None` when the page is not framed, or declares no parent origin.
     pub fn new() -> Option<Self> {
         let window = web_sys::window()?;
-        let parent = window.parent().ok().flatten()?;
-        if js_sys::Object::is(&parent, &window) {
-            return None;
-        }
-        let declared = js_sys::Reflect::get(&window, &JsValue::from_str("__craftHost")).ok().filter(|d| d.is_object())?;
-        let origin = string(&declared, "parent").filter(|o| plain_origin(o))?;
+        let declared = crate::carrier::declared()?;
+        let carrier = crate::carrier::Carrier::find(&window, plain_origin)?;
         Some(Self {
             window,
-            parent,
-            origin,
+            carrier,
             app: string(&declared, "app").unwrap_or_else(|| "sheets".into()),
             version: string(&declared, "version").unwrap_or_else(|| env!("CARGO_PKG_VERSION").into()),
             shared: Rc::default(),
@@ -198,7 +192,7 @@ impl Bridge {
         let Ok(parsed) = js_sys::JSON::parse(&json) else { return };
         let _ = js_sys::Reflect::set(&parsed, &JsValue::from_str("type"), &JsValue::from_str(&format!("craft:crdt:{kind}")));
         let _ = js_sys::Reflect::set(&parsed, &JsValue::from_str("session"), &JsValue::from_str(&session));
-        let _ = self.parent.post_message(&parsed, &self.origin);
+        let _ = self.carrier.post(&parsed, None);
     }
 
     /// `craft:data:ask {session, id, question}`: a `ONEOS_` function's question to the workspace ([`crate::data`]).
@@ -209,7 +203,7 @@ impl Bridge {
         }
         let Ok(json) = serde_json::to_string(&crate::data::ask_message(&session, id, q)) else { return };
         if let Ok(parsed) = js_sys::JSON::parse(&json) {
-            let _ = self.parent.post_message(&parsed, &self.origin);
+            let _ = self.carrier.post(&parsed, None);
         }
     }
 
@@ -261,8 +255,8 @@ impl Bridge {
             fields.push(("checkpoint", JsValue::from_f64(c as f64)));
         }
         let message = message(&fields).ok_or_else(|| "couldn't build the message".to_string())?;
-        self.parent
-            .post_message_with_transfer(&message, &self.origin, &js_sys::Array::of1(&buffer))
+        self.carrier
+            .post(&message, Some(buffer.as_ref()))
             .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))?;
         if checkpoint.is_none() {
             self.shared.borrow_mut().saved_names.push(name);
@@ -302,8 +296,8 @@ impl Bridge {
             fields.push(("losses", list.into()));
         }
         let message = message(&fields).ok_or_else(|| "couldn't build the message".to_string())?;
-        self.parent
-            .post_message_with_transfer(&message, &self.origin, &js_sys::Array::of1(&buffer))
+        self.carrier
+            .post(&message, Some(buffer.as_ref()))
             .map_err(|e| e.as_string().unwrap_or_else(|| format!("{e:?}")))
     }
 
@@ -311,7 +305,7 @@ impl Bridge {
     fn listen(&self, inbox: Inbox, runs: HostRuns, ctx: egui::Context) {
         let bridge = self.clone();
         let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |event: web_sys::MessageEvent| {
-            if event.origin() != bridge.origin || !event.source().is_some_and(|s| js_sys::Object::is(&s, &bridge.parent)) {
+            if !bridge.carrier.heard(&event) {
                 return;
             }
             let data = event.data();
@@ -411,7 +405,7 @@ impl Bridge {
             }
             ctx.request_repaint();
         });
-        if self.window.add_event_listener_with_callback("message", on_message.as_ref().unchecked_ref()).is_ok() {
+        if self.carrier.listen(&self.window, on_message.as_ref().unchecked_ref()) {
             // The listener lives as long as the page.
             on_message.forget();
         }
@@ -419,7 +413,7 @@ impl Bridge {
 
     /// Post a message to the parent; false if it couldn't be sent.
     fn send(&self, fields: &[(&str, JsValue)]) -> bool {
-        message(fields).is_some_and(|m| self.parent.post_message(&m, &self.origin).is_ok())
+        message(fields).is_some_and(|m| self.carrier.post(&m, None).is_ok())
     }
 }
 

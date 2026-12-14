@@ -4381,6 +4381,18 @@ fn link_open_refuses_every_scheme_but_http_https_and_mailto() {
 }
 
 #[test]
+fn link_open_refuses_a_held_cells_link() {
+    let mut s = s();
+    s.execute("insert.link", json!({"cell": "A1", "target": "https://example.org/"})).unwrap();
+    s.take_ui_requests();
+    let a1 = s.doc().unwrap().selection.active;
+    let wb = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().wb);
+    std::sync::Arc::make_mut(&mut wb.sheets[0]).held.insert(a1);
+    assert!(s.execute("link.open", json!({"cell": "A1"})).is_err());
+    assert!(s.take_ui_requests().is_empty());
+}
+
+#[test]
 fn subtotal_109_recalculates_when_row_height_or_autofit_reveals_rows() {
     let mut s = s();
     s.execute("range.setValues", json!({"range": "A1", "values": [[1], [2], [4], [8]]})).unwrap();

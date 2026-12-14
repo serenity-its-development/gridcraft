@@ -1279,7 +1279,14 @@ fn open_link(s: &mut Session, p: &Json) -> Result<Json> {
         None => {
             let sheet = target_sheet(s, p)?;
             let at = cell_param_on(s, p, "cell", sheet)?.unwrap_or(s.doc()?.selection.active);
-            let Some(h) = s.doc()?.wb.sheet(sheet).and_then(|sh| sh.hyperlinks.get(&at)) else {
+            let Some(sh) = s.doc()?.wb.sheet(sheet) else {
+                return Err(EngineError::Other("There's no hyperlink in this cell.".into()));
+            };
+            // A held cell reads workspace data: its link must not carry it out of the workbook.
+            if sh.held.contains(&at) {
+                return Err(EngineError::Other("This cell holds workspace data; its link is not opened.".into()));
+            }
+            let Some(h) = sh.hyperlinks.get(&at) else {
                 return Err(EngineError::Other("There's no hyperlink in this cell.".into()));
             };
             h.target.clone()

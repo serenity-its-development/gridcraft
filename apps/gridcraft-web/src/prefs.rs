@@ -39,18 +39,25 @@ pub struct PrefsSync {
     prefs: Option<String>,
     /// The user name to store in place of the session's (see [`Self::keep_user_name`]).
     user_name: Option<String>,
+    /// Hosted by OneOS: the page's storage is the host's, so no file names are kept in it.
+    hosted: bool,
 }
 
 impl PrefsSync {
     /// Starts from what is already stored, so restoring doesn't write it straight back.
     pub fn new(ui: Option<String>, prefs: Option<String>) -> Self {
-        Self { ui, prefs, user_name: None }
+        Self { ui, prefs, user_name: None, hosted: false }
     }
 
     /// Stores `name` as the user name whatever the session's becomes: under `?host=parent` the
     /// framing page names the author for this visit only, and must not replace the user's own.
     pub fn keep_user_name(&mut self, name: String) {
         self.user_name = Some(name);
+    }
+
+    /// Hosted by OneOS: the recent file names (`recent`) are stored empty.
+    pub fn hosted(&mut self) {
+        self.hosted = true;
     }
 
     /// The `(key, JSON)` pairs to store because they differ from what was last written.
@@ -60,7 +67,14 @@ impl PrefsSync {
             Some(name) => serde_json::to_string(&gridcraft_engine::Prefs { user_name: name.clone(), ..app.session.prefs.clone() }),
             None => serde_json::to_string(&app.session.prefs),
         };
-        for (key, last, json) in [(UI_KEY, &mut self.ui, serde_json::to_string(&app.ui)), (PREFS_KEY, &mut self.prefs, prefs)] {
+        let ui = match self.hosted {
+            true => serde_json::to_value(&app.ui).map(|mut v| {
+                v["recent"] = serde_json::json!([]);
+                v.to_string()
+            }),
+            false => serde_json::to_string(&app.ui),
+        };
+        for (key, last, json) in [(UI_KEY, &mut self.ui, ui), (PREFS_KEY, &mut self.prefs, prefs)] {
             match json {
                 Ok(json) if last.as_deref() != Some(json.as_str()) => {
                     *last = Some(json.clone());
@@ -135,6 +149,21 @@ mod tests {
         restore(&mut reloaded, None, Some(&prefs));
         assert_eq!(reloaded.session.prefs.user_name, "Ada");
         assert!(reloaded.session.prefs.r1c1);
+    }
+
+    /// Hosted, the recent file names are not stored; the rest is.
+    #[test]
+    fn hosted_stores_no_recent_files() {
+        let mut a = app();
+        a.ui.recent = vec!["secret.xlsx".into()];
+        a.ui.dark = true;
+        let mut sync = PrefsSync::new(None, None);
+        sync.hosted();
+        let ui = stored(&sync.changed(&a), UI_KEY).expect("ui stored");
+        assert!(!ui.contains("secret.xlsx"), "{ui}");
+        let mut reloaded = app();
+        restore(&mut reloaded, Some(&ui), None);
+        assert!(reloaded.ui.dark && reloaded.ui.recent.is_empty());
     }
 
     /// A stored `ui` without a language keeps the browser's, as the desktop keeps the system's.

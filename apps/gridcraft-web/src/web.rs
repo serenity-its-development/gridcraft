@@ -15,7 +15,7 @@ pub fn start() {
             log::error!("no document");
             return;
         };
-        let Some(canvas) = document.get_element_by_id(CANVAS_ID).and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok()) else {
+        let Some(canvas) = crate::carrier::canvas(CANVAS_ID) else {
             log::error!("missing <canvas id=\"{CANVAS_ID}\">");
             return;
         };
@@ -41,7 +41,10 @@ pub fn start() {
         // the page, so this one doesn't.
         let bridge = crate::host::Bridge::new();
         let app_bridge = bridge.clone();
-        let result = eframe::WebRunner::new()
+        let runner = eframe::WebRunner::new();
+        crate::carrier::keep(&runner);
+        crate::carrier::keep(&runner);
+        let result = runner
             .start(
                 canvas,
                 options,
@@ -81,6 +84,7 @@ pub fn start() {
                     SheetApp::setup_context_for_language(&cc.egui_ctx, false, app.ui.language);
                     if let Some(bridge) = &app_bridge {
                         prefs.keep_user_name(app.session.prefs.user_name.clone());
+                        prefs.hosted();
                         bridge.post_ready();
                     }
                     let handoff = app_bridge.clone().map(|bridge| (bridge, crate::handoff::Handoff::new()));
@@ -297,7 +301,7 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
             {
                 // With `noopener` the new browsing context can't hold a reference back to the
                 // editor window and navigate it while the user reads the linked page.
-                let _ = w.open_with_url_and_target(&url, "_blank,noopener");
+                let _ = w.open_with_url_and_target_and_features(&url, "_blank", "noopener,noreferrer");
             }
         })),
         inbox: Some(inbox),
